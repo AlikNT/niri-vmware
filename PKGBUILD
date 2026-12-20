@@ -1,6 +1,6 @@
 pkgname=niri-vmware
 pkgver=26.04
-pkgrel=4
+pkgrel=5
 pkgdesc="Separate niri session with vmwgfx cursor hotspot support"
 arch=(x86_64)
 url=https://github.com/AlikNT/niri-vmware

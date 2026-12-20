@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Run only in a disposable Arch container. No credentials enter this container.
+set -euo pipefail
+if [[ $EUID == 0 ]]; then
+    pacman -Syu --noconfirm --needed base-devel clang rust niri python git desktop-file-utils
+    useradd -m builder
+    chown -R builder /work
+    exec runuser -u builder -- bash ci/build "$@"
+fi
+cd /work
+export HOME=/home/builder
+unset CARGO_TARGET_DIR NIRI_LOCAL_RUST
+mkdir out
+source PKGBUILD
+stock=$(pacman -Q niri | cut -d' ' -f2)
+if [[ ${stock%-*} != "$pkgver" ]]; then
+    echo "Arch ships niri $stock. Review the cursor patches before updating $pkgver." >&2
+    exit 1
+fi
+# Rebuild for a changed recipe, niri package release or runtime dependency.
+{
+    sha256sum PKGBUILD *.patch doctor *.hook ci/build
+    pacman -Q niri libdisplay-info libinput libpipewire libxkbcommon mesa pango pixman \
+        seatd systemd-libs glibc cairo glib2 libdrm wayland
+} >out/inputs.txt
+if [[ $1 == schedule ]] && cmp -s previous.txt out/inputs.txt; then
+    echo "No package inputs changed."
+    exit 0
+fi
+[[ $2 =~ ^[0-9]+$ ]]
+sed -i "s/^pkgrel=.*/pkgrel=$pkgrel.$2/" PKGBUILD
+python -B -m unittest discover -s tests
+makepkg --nobuild
+# Include the upstream archives, exact patches, locked Rust sources and licenses.
+mkdir -p source/.cargo
+cp PKGBUILD *.tar.gz *.patch doctor *.hook LICENSE NOTICE.md source/
+cp -r LICENSES source/
+(
+    cd "src/niri-$pkgver"
+    cargo vendor --locked --versioned-dirs /work/source/vendor > /work/vendor.toml 2>/work/vendor.log ||
+        { tail -40 /work/vendor.log; exit 1; }
+)
+sed 's|/work/source/vendor|vendor|g' vendor.toml >source/.cargo/config.toml
+cp -r source/.cargo .
+ln -s source/vendor vendor
+export CARGO_NET_OFFLINE=true
+makepkg --noextract
+package=$(makepkg --packagelist)
+mkdir check
+bsdtar -xf "$package" -C check
+LD_BIND_NOW=1 check/usr/bin/niri-vmware --version
+check/usr/bin/niri-vmware validate -c "src/niri-$pkgver/resources/default-config.kdl"
+sed '/^DesktopNames=niri$/d' check/usr/share/wayland-sessions/niri-vmware.desktop >session.desktop
+desktop-file-validate session.desktop
+bash -n check/usr/bin/niri-vmware-doctor
+sh -n check/usr/bin/niri-vmware-session
+pacman -Qip "$package"
+echo 'From this directory run CARGO_NET_OFFLINE=true makepkg with Arch build dependencies installed.' >source/BUILD.txt
+cp check/.BUILDINFO source/
+tar --zstd -cf "out/$(basename "$package" .pkg.tar.zst)-source.tar.zst" source
+mv "$package" out/
+cd out
+repo-add niri-vmware.db.tar.gz ./*.pkg.tar.zst
+for name in niri-vmware.db niri-vmware.files; do
+    cp --remove-destination "$name.tar.gz" "$name.tmp"
+    mv -f "$name.tmp" "$name"
+    rm "$name.tar.gz"
+done
