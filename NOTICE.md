@@ -11,6 +11,7 @@ The original scripts, documentation, build recipe and modifications in this repo
 
 ## Changes made by the niri-vmware project on 2026-12-20
 
+- `libdisplay-info-04.patch` adapts [niri PR 4916](https://github.com/niri-wm/niri/pull/4916) by Reilly Brogan and Ivan Molodetskikh to niri 26.04. It pins the [PolyMeilex bindings](https://github.com/PolyMeilex/libdisplay-info-rs/tree/a2890463af474e4ec3f0037d54d53caba2b9f38b) for libdisplay-info 0.4.
 - `local-smithay.patch` changes the niri workspace and lockfile to build both Smithay dependencies from a local source tree.
 - `niri-cursor.patch` passes the physical pointer position for named cursors and client-provided surfaces.
 - `smithay-vmware.patch` changes DRM device initialization, plane selection, render elements, buffer reuse and atomic plane properties to support cursor hotspots on vmwgfx.

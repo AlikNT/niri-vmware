@@ -1,12 +1,12 @@
 pkgname=niri-vmware
 pkgver=26.04
-pkgrel=2
+pkgrel=3
 pkgdesc="Separate niri session with vmwgfx cursor hotspot support"
 arch=(x86_64)
 url=https://github.com/AlikNT/niri-vmware
 license=(GPL-3.0-or-later MIT)
 # Reuse stock portals, shutdown target, IPC client and runtime dependencies.
-depends=(niri bash)
+depends=(niri bash libdisplay-info)
 makedepends=(clang)
 if [[ ${NIRI_LOCAL_RUST:-0} != 1 ]]; then
     makedepends+=(cargo)
@@ -15,18 +15,25 @@ options=(!lto !debug)
 _smithay=ff5fa7df392cecfba049ffed55cdaa4e98a8e7ef
 source=("niri-$pkgver.tar.gz::https://codeload.github.com/niri-wm/niri/tar.gz/refs/tags/v$pkgver"
         "smithay-$_smithay.tar.gz::https://codeload.github.com/Smithay/smithay/tar.gz/$_smithay"
-        local-smithay.patch niri-cursor.patch smithay-vmware.patch)
+        local-smithay.patch niri-cursor.patch smithay-vmware.patch libdisplay-info-04.patch)
 sha256sums=('134c602d8e0d53413a52d6cd58f9ce7e79a07d03288ee0a51ba1abd5db1b1ad9'
             '2df0f01fd83ee01dc2fcd5976ac0004334b03ef567f467b6c511f11fc1c8a7b9'
             'e140a1ed1ee681f2659fd49252a9226584cabe2ca9d94860d58b0047b8f0ac1d'
             '9f04bc2ca7b31a34881f3c0fc3e46a4beac09b7a6663b20ecca95197812f259d'
-            'e1ad368886e2d3c276e55c5b6d4244446fe42767ceaba2245e72cfc95def366f')
+            'e1ad368886e2d3c276e55c5b6d4244446fe42767ceaba2245e72cfc95def366f'
+            '47de761745260a19e349e6086387e2f114ab1081037c58daac844d4d0f5838a9')
 
 prepare() {
     ln -sfn "smithay-$_smithay" smithay
     patch -d smithay -Np1 --fuzz=0 < smithay-vmware.patch
     patch -d "niri-$pkgver" -Np1 --fuzz=0 < local-smithay.patch
     patch -d "niri-$pkgver" -Np1 --fuzz=0 < niri-cursor.patch
+
+    # niri 26.04 pins bindings that reject libdisplay-info >= 0.4.
+    # Follow niri PR 4916 for both niri and smithay-drm-extras.
+    if pkg-config --atleast-version=0.4.0 libdisplay-info && [[ $pkgver == 26.04 ]]; then
+        patch -d "niri-$pkgver" -Np1 --fuzz=0 < libdisplay-info-04.patch
+    fi
 }
 
 build() {

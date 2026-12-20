@@ -1,5 +1,9 @@
 # Release notes
 
+## Unreleased — Arch package 26.04-3
+
+- Build niri 26.04 with system libdisplay-info 0.4 using the pinned Rust bindings from [niri #4916](https://github.com/niri-wm/niri/pull/4916). Retain the original locked dependencies on 0.3.
+
 ## v1.0.0 — 2026-12-20
 
 First source release for niri 26.04 on x86-64 Arch Linux and CachyOS guests using VMware's vmwgfx driver. The Arch package version is `26.04-2`.

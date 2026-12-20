@@ -23,6 +23,10 @@ An existing Rust toolchain with Cargo can also be used. The first build needs ne
 
 Save your work, log out when convenient and choose **Niri (VMware)** in SDDM. Do not start the service manually inside an existing graphical session.
 
+### Building with libdisplay-info 0.4
+
+For niri 26.04, package revision 26.04-3 selects the [bindings used by upstream niri](https://github.com/niri-wm/niri/pull/4916) when pkg-config detects libdisplay-info 0.4. Systems with 0.3 keep the original bindings. If the build reports `libdisplay-info < 0.4.0`, update the checkout with `git pull --ff-only` and repeat the build above. The v1.0.0 source archive predates this fix.
+
 ## Verify the cursor
 
 Run the sampler once in each session. Move the pointer for three seconds during each run.

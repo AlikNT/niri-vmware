@@ -17,7 +17,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / ".build"
-PATCHES = ["local-smithay.patch", "niri-cursor.patch", "smithay-vmware.patch"]
+PATCHES = ["local-smithay.patch", "niri-cursor.patch", "smithay-vmware.patch", "libdisplay-info-04.patch"]
 
 
 def require(condition, message):
@@ -93,7 +93,7 @@ def local_patch(manifest, lock):
 def prepare(work, recipe, version, release, same):
     old_rev = field(recipe, "_smithay", "[0-9a-f]{40}")
     hashes = re.findall(r"'([0-9a-f]{64})'", recipe)
-    require(len(hashes) == 5, "Изменился формат sha256sums в PKGBUILD")
+    require(len(hashes) == 2 + len(PATCHES), "Изменился формат sha256sums в PKGBUILD")
     for name, expected in zip(PATCHES, hashes[2:]):
         shutil.copyfile(ROOT / name, work / name)
         require(digest(work / name) == expected, f"Изменён {name}. Проверьте сумму в PKGBUILD.")
