@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Stage all files before switching the fixed pacman URLs. Never delete old packages."""
+from pathlib import Path
+import hashlib
+import json
+import subprocess
+import sys
+
+repo = "AlikNT/niri-vmware"
+api = f"repos/{repo}/releases"
+tag = "pacman"
+folder = Path(sys.argv[1])
+package, = folder.glob("*.pkg.tar.zst")
+source = folder / package.name.replace(".pkg.tar.zst", "-source.tar.zst")
+indices = ["niri-vmware.files", "niri-vmware.db", "inputs.txt"]
+names = [name + ext for name in indices for ext in ("", ".sig")]
+versioned = [f.name + ext for f in (source, package) for ext in ("", ".sig")]
+
+
+def gh(*args):
+    return subprocess.check_output(["gh", *args], text=True)
+
+
+def assets():
+    data = json.loads(gh("api", "--paginate", "--slurp", f"{api}/{release}/assets?per_page=100"))
+    return {entry["name"]: entry for page in data for entry in page}
+
+
+def move(asset, name):
+    gh("api", "-X", "PATCH", f"{api}/assets/{asset['id']}", "-f", f"name={name}")
+
+
+def digest(name):
+    with (folder / name).open("rb") as stream:
+        return "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+release = json.loads(gh("api", f"{api}/tags/{tag}"))["id"]
+old = assets()
+if any(name not in old for name in names):
+    sys.exit("Incomplete repository. Restore the last signed index before updating.")
+if any(name in old for name in versioned):
+    sys.exit("Package revision already exists. Start a new workflow run.")
+if len(old) + len(names + versioned) > 995:
+    sys.exit("Archive older package/source pairs before uploading another revision.")
+suffix = "." + package.name.split("-")[-2]
+staged = {name: name + ".new" + suffix for name in names}
+for name in names:
+    (folder / name).rename(folder / staged[name])
+uploads = versioned + list(staged.values())
+gh("release", "upload", tag, "-R", repo, *(str(folder / n) for n in uploads))
+new = assets()
+for name in uploads:
+    if new[name]["digest"] != digest(name):
+        sys.exit(f"Upload verification failed for {name}")
+
+# A reader may see a transient error during the swap. Pacman must require both signatures.
+undo = []
+try:
+    for name in names:
+        move(old[name], name + ".old" + suffix)
+        undo.append((old[name], name))
+        move(new[staged[name]], name)
+        undo.append((new[staged[name]], staged[name]))
+    current = assets()
+    for name in names:
+        if current[name]["id"] != new[staged[name]]["id"]:
+            raise RuntimeError(f"Unexpected index asset {name}")
+except BaseException:
+    for asset, name in reversed(undo):
+        try:
+            move(asset, name)
+        except subprocess.CalledProcessError:
+            print(f"Manual restore needed for asset {asset['id']} as {name}", file=sys.stderr)
+    raise
+for name in names:
+    gh("api", "-X", "DELETE", f"{api}/assets/{old[name]['id']}")
+print(f"Published {package.name}")

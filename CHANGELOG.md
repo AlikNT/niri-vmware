@@ -1,6 +1,11 @@
 # Release notes
 
-## Unreleased — Arch package 26.04-4
+## v1.1.0 — 2026-12-20
+
+- Publish signed x86_64 Arch builds, the pacman database, and corresponding source archives.
+- Check for relevant library upgrades every six hours and publish successful rebuilds.
+
+## Arch package 26.04-4
 
 - Warn about missing shared libraries and symbols after pacman upgrades and removals.
 - Check the installed binary before skipping a rebuild, even if the package version matches.

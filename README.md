@@ -8,6 +8,8 @@ The first release targets niri 26.04 on x86-64 Arch Linux and CachyOS with syste
 
 ## Build and install
 
+For a signed binary package on x86_64, follow the [pacman repository setup](packaging/README.md). Local builds remain available below.
+
 Install the prerequisites and clone the repository. Review the PKGBUILD and patches before running `./rebuild` as a regular user in a graphical session.
 
 ```bash

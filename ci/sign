@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# The build job has no access to this job's ephemeral signing keyring.
+set -euo pipefail
+fingerprint=BD912C5B60991C956173B4117BE00280A730FACD
+export GNUPGHOME
+GNUPGHOME=$(mktemp -d)
+trap 'gpgconf --kill gpg-agent || true; rm -rf "$GNUPGHOME"' EXIT
+gpg --batch --import packaging/niri-vmware.asc
+gpg --batch --import
+gpg --batch --list-secret-keys "$fingerprint" >/dev/null
+cd "$1"
+shopt -s nullglob
+packages=(*.pkg.tar.zst)
+[[ ${#packages[@]} == 1 && ${packages[0]} =~ ^niri-vmware-[0-9.]+-[0-9]+\.[0-9]+-x86_64\.pkg\.tar\.zst$ ]]
+package=${packages[0]}
+source=${package%.pkg.tar.zst}-source.tar.zst
+files=("$package" "$source" niri-vmware.db niri-vmware.files inputs.txt)
+[[ $(find . -mindepth 1 | wc -l) == ${#files[@]} ]]
+for f in "${files[@]}"; do
+    [[ -s $f && -f $f && ! -L $f ]]
+    gpg --batch --local-user "$fingerprint" --detach-sign "$f"
+    gpg --batch --verify "$f.sig" "$f"
+done
