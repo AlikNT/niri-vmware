@@ -17,6 +17,7 @@ cd niri-vmware
 ./rebuild
 ./tools/check-package "$(makepkg --packagelist)"
 sudo pacman -U "$(makepkg --packagelist)"
+./doctor
 ```
 
 An existing Rust toolchain with Cargo can also be used. The first build needs network access. The package depends on stock niri for shared resources, including `niri-shutdown.target`. The check validates the packaged files, service, launcher and your current config.
@@ -51,7 +52,13 @@ At 1918 × 920, 60 Hz and scale 1, the tester reported that stutter disappeared.
 
 ## Updates
 
-After updating the OS, run `./update` in the project directory (Python 3.11+). It targets the installed niri release, skips matching versions, builds in a temporary directory, validates the package and asks before invoking sudo. Use `--force` to rebuild after a library change or `--no-install` to skip the prompt. Use `./rebuild` for the pinned PKGBUILD.
+After an OS update, run `./update` in the checkout (Python 3.11+). If the installed version matches the target, the updater checks shared libraries and runs `--version` with immediate symbol binding. A failed check triggers a rebuild even at the same version. The updater builds in a temporary directory, validates the package, asks before invoking sudo and runs `./doctor` after installation. Use `--force` to rebuild unconditionally or `--no-install` to skip the install prompt. Use `./rebuild` for the pinned PKGBUILD.
+
+### Before logging out
+
+Starting with 26.04-4, a pacman hook checks the installed binary for missing libraries and unresolved symbols after package upgrades and removals. It only warns. It never builds, installs, reads your config or restarts the session. If a warning appears, stay logged in, run `./update` as your normal user and verify with `./doctor` before signing out.
+
+Run `./doctor` from the checkout or `niri-vmware-doctor` after installation. It checks package versions, linking, startup, config and session files. Service state, hook availability and vmwgfx detection are informational. A nonzero exit means a check failed. A config error needs a config fix. These checks cannot guarantee working graphics or smooth pointer motion.
 
 The updater checks existing SHA256 pins. It computes new checksums from first downloads over HTTPS and updates the local recipe after successful validation. Review the changes before sharing them. If upstream adds hotspot support or a patch no longer applies, inspect the upstream changes before proceeding. Replaced files are backed up under `.build/previous-*/`.
 

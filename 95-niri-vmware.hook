@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Checking niri-vmware shared libraries
+When = PostTransaction
+Exec = /usr/bin/niri-vmware-doctor --hook

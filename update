@@ -17,7 +17,8 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / ".build"
-PATCHES = ["local-smithay.patch", "niri-cursor.patch", "smithay-vmware.patch", "libdisplay-info-04.patch"]
+LOCAL_SOURCES = ["local-smithay.patch", "niri-cursor.patch", "smithay-vmware.patch", "libdisplay-info-04.patch",
+                 "doctor", "95-niri-vmware.hook"]
 
 
 def require(condition, message):
@@ -93,9 +94,9 @@ def local_patch(manifest, lock):
 def prepare(work, recipe, version, release, same):
     old_rev = field(recipe, "_smithay", "[0-9a-f]{40}")
     hashes = re.findall(r"'([0-9a-f]{64})'", recipe)
-    require(len(hashes) == 2 + len(PATCHES), "Изменился формат sha256sums в PKGBUILD")
-    for name, expected in zip(PATCHES, hashes[2:]):
-        shutil.copyfile(ROOT / name, work / name)
+    require(len(hashes) == 2 + len(LOCAL_SOURCES), "Изменился формат sha256sums в PKGBUILD")
+    for name, expected in zip(LOCAL_SOURCES, hashes[2:]):
+        shutil.copy2(ROOT / name, work / name)
         require(digest(work / name) == expected, f"Изменён {name}. Проверьте сумму в PKGBUILD.")
     niri = work / f"niri-{version}.tar.gz"
     archive(niri, "niri-wm/niri", f"refs/tags/v{version}", hashes[0] if same else None)
@@ -104,7 +105,7 @@ def prepare(work, recipe, version, release, same):
                                    for file in ("Cargo.toml", "Cargo.lock")))
     print(f"Smithay {rev}", flush=True)
     if not same:
-        (work / PATCHES[0]).write_text(patch)
+        (work / LOCAL_SOURCES[0]).write_text(patch)
     smithay = work / f"smithay-{rev}.tar.gz"
     archive(smithay, "Smithay/smithay", rev, hashes[1] if rev == old_rev else None)
     with tarfile.open(smithay) as tar:
@@ -118,10 +119,10 @@ def prepare(work, recipe, version, release, same):
         recipe = re.sub(r"^pkgver=.*$", f"pkgver={version}", recipe, flags=re.M)
         recipe = re.sub(r"^pkgrel=.*$", f"pkgrel={release}", recipe, flags=re.M)
         recipe = recipe.replace(old_rev, rev)
-        for old, new in zip(hashes, (niri, smithay, work / PATCHES[0])):
+        for old, new in zip(hashes, (niri, smithay, work / LOCAL_SOURCES[0])):
             recipe = recipe.replace(old, digest(new))
     (work / "PKGBUILD").write_text(recipe)
-    return [niri, smithay, work / PATCHES[0], work / "SHA256SUMS", work / "PKGBUILD"]
+    return [niri, smithay, work / LOCAL_SOURCES[0], work / "SHA256SUMS", work / "PKGBUILD"]
 
 
 def build(work, target):
@@ -164,6 +165,13 @@ def publish(files):
         print(f"Предыдущие файлы сохранены в {backup}")
 
 
+def verify_install(target):
+    require(output("pacman", "-Q", "niri-vmware") == f"niri-vmware {target}",
+            "Установленная версия не совпадает с собранной. Проверьте вывод pacman.")
+    require(sp.run([ROOT / "doctor"]).returncode == 0,
+            "Проверка после установки не пройдена. Не выходите из текущей сессии.")
+
+
 def update(args):
     version = installed_version()
     recipe = (ROOT / "PKGBUILD").read_text()
@@ -178,9 +186,11 @@ def update(args):
     if installed:
         require(int(output("vercmp", target, installed)) >= 0, "Установлен более новый пакет.")
         if target == installed and not args.force:
-            print("Обновление не требуется. Для пересборки используйте ./update --force")
-            return
-    inputs = {ROOT / name: digest(ROOT / name) for name in PATCHES + ["SHA256SUMS"]}
+            if sp.run([ROOT / "doctor", "--runtime"]).returncode == 0:
+                print("Обновление не требуется. Для пересборки используйте ./update --force")
+                return
+            print("Установленный niri-vmware не запускается. Пересобираю пакет.", flush=True)
+    inputs = {ROOT / name: digest(ROOT / name) for name in LOCAL_SOURCES + ["SHA256SUMS"]}
     with tempfile.TemporaryDirectory(dir=BUILD, prefix="update-") as directory:
         work = Path(directory)
         files = prepare(work, recipe, version, release, same)
@@ -196,6 +206,7 @@ def update(args):
     if not args.no_install and sys.stdin.isatty():
         if input("Установить пакет через sudo? [д/N] ").strip().lower() in ("д", "да", "y", "yes"):
             sp.run(command, check=True)
+            verify_install(target)
             print("Для запуска новой версии заново войдите в Niri (VMware).")
             return
     print("Для установки выполните", shlex.join(command))

@@ -1,0 +1,75 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The pacman hook only checks the installed ELF. Never start a session as root.
+set -u
+export PATH=/usr/bin
+unset LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT
+binary=/usr/bin/niri-vmware
+hook=/usr/share/libalpm/hooks/95-niri-vmware.hook
+
+check_links() {
+    local report
+    if [[ ! -x $binary ]]; then
+        echo "Не найден исполняемый файл $binary" >&2
+        return 1
+    fi
+    # ldd can return success even when a library or symbol is missing.
+    if ! report=$(LC_ALL=C ldd -r "$binary" 2>&1); then
+        echo "$report" >&2
+        return 1
+    fi
+    if grep -E 'not found|undefined symbol|symbol lookup error|error while loading shared libraries' <<<"$report" >&2; then
+        return 1
+    fi
+}
+
+runtime() {
+    check_links && LD_BIND_NOW=1 "$binary" --version
+}
+
+case ${1:-} in
+    --hook)
+        if ! check_links; then
+            echo "WARNING: niri-vmware может не запуститься. До выхода из сессии выполните ./update в каталоге проекта от обычного пользователя." >&2
+        fi
+        exit 0 ;;
+    --runtime) runtime; exit $? ;;
+    '') ;;
+    *) echo "Usage: $0 [--runtime]" >&2; exit 2 ;;
+esac
+
+status=0
+pacman -Q niri niri-vmware libdisplay-info || status=1
+if runtime; then
+    echo "Динамические библиотеки и запуск --version проверены."
+    if ! "$binary" validate; then
+        echo "Проверьте конфигурацию niri перед выходом из сессии." >&2
+        status=1
+    fi
+else
+    echo "Требуется пересборка. Выполните ./update в каталоге проекта." >&2
+    status=1
+fi
+
+if [[ ! -x /usr/bin/niri-vmware-session ]] ||
+   ! sh -n /usr/bin/niri-vmware-session ||
+   ! grep -Fxq 'Exec=niri-vmware-session' /usr/share/wayland-sessions/niri-vmware.desktop ||
+   ! grep -Fxq 'ExecStart=/usr/bin/niri-vmware --session' /usr/lib/systemd/user/niri-vmware.service ||
+   [[ ! -r /usr/lib/systemd/user/niri-shutdown.target ]]; then
+    echo "Проверьте файлы сессии и установку niri и niri-vmware." >&2
+    status=1
+fi
+if [[ ! -x /usr/bin/niri-vmware-doctor ]] ||
+   ! grep -Fxq 'Exec = /usr/bin/niri-vmware-doctor --hook' "$hook" ||
+   [[ -e /etc/pacman.d/hooks/95-niri-vmware.hook ]]; then
+    echo "Предупреждение: хук pacman отсутствует или переопределён. Проверьте установку niri-vmware." >&2
+fi
+if systemctl --user is-active --quiet niri-vmware.service 2>/dev/null; then
+    echo "Сессия Niri (VMware) активна."
+else
+    echo "Сессия Niri (VMware) не активна или пользовательская служба недоступна."
+fi
+if ! grep -qs '^DRIVER=vmwgfx$' /sys/class/drm/card*/device/uevent; then
+    echo "Драйвер vmwgfx не обнаружен. Проверка аппаратного курсора недоступна." >&2
+fi
+exit "$status"

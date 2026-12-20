@@ -1,6 +1,12 @@
 # Release notes
 
-## Unreleased — Arch package 26.04-3
+## Unreleased — Arch package 26.04-4
+
+- Warn about missing shared libraries and symbols after pacman upgrades and removals.
+- Check the installed binary before skipping a rebuild, even if the package version matches.
+- Add `./doctor` and the installed `niri-vmware-doctor` command. Run diagnostics after installation via `./update`.
+
+## Arch package 26.04-3
 
 - Build niri 26.04 with system libdisplay-info 0.4 using the pinned Rust bindings from [niri #4916](https://github.com/niri-wm/niri/pull/4916). Retain the original locked dependencies on 0.3.
 

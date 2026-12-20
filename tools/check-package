@@ -10,10 +10,16 @@ unit=usr/lib/systemd/user/niri-vmware.service
 desktop=usr/share/wayland-sessions/niri-vmware.desktop
 launcher=usr/bin/niri-vmware-session
 binary=usr/bin/niri-vmware
+doctor=usr/bin/niri-vmware-doctor
+hook=usr/share/libalpm/hooks/95-niri-vmware.hook
+test -x "$doctor"
+bash -n "$doctor"
+grep -Fxq 'When = PostTransaction' "$hook"
+grep -Fxq 'Exec = /usr/bin/niri-vmware-doctor --hook' "$hook"
 licenses=usr/share/licenses/niri-vmware
 grep -q 'GNU GENERAL PUBLIC LICENSE' "$licenses/GPL-3.0.txt"
 grep -q 'MIT License' "$licenses/Smithay-MIT.txt"
-diff -u <(printf '%s\n' "$binary" "$launcher" "$unit" "$desktop" "$licenses/GPL-3.0.txt" "$licenses/Smithay-MIT.txt" | sort) \
+diff -u <(printf '%s\n' "$binary" "$launcher" "$unit" "$desktop" "$doctor" "$hook" "$licenses/GPL-3.0.txt" "$licenses/Smithay-MIT.txt" | sort) \
         <(find usr ! -type d | sort)
 test -x "$launcher" && test -x "$binary" || exit 1
 sh -n "$launcher"
@@ -30,5 +36,5 @@ fi
 # Point systemd-analyze at the extracted executable for this check only.
 sed "s|=/usr/bin/|=$tmp/usr/bin/|" "$unit" > niri-vmware.service
 systemd-analyze --user verify --man=no ./niri-vmware.service
-"$binary" --version
+LD_BIND_NOW=1 "$binary" --version
 "$binary" validate
