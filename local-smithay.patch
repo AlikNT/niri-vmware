@@ -1,0 +1,37 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -27,14 +27,12 @@
+ 
+ [workspace.dependencies.smithay]
+ # version = "0.4.1"
+-git = "https://github.com/Smithay/smithay.git"
+-rev = "ff5fa7df392cecfba049ffed55cdaa4e98a8e7ef"
++path = "../smithay"
+ default-features = false
+ 
+ [workspace.dependencies.smithay-drm-extras]
+ # version = "0.1.0"
+-git = "https://github.com/Smithay/smithay.git"
+-rev = "ff5fa7df392cecfba049ffed55cdaa4e98a8e7ef"
++path = "../smithay/smithay-drm-extras"
+ # path = "../smithay/smithay-drm-extras"
+ 
+ [package]
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -3498,7 +3498,6 @@
+ [[package]]
+ name = "smithay"
+ version = "0.7.0"
+-source = "git+https://github.com/Smithay/smithay.git?rev=ff5fa7df392cecfba049ffed55cdaa4e98a8e7ef#ff5fa7df392cecfba049ffed55cdaa4e98a8e7ef"
+ dependencies = [
+  "aliasable",
+  "appendlist",
+@@ -3573,7 +3572,6 @@
+ [[package]]
+ name = "smithay-drm-extras"
+ version = "0.1.0"
+-source = "git+https://github.com/Smithay/smithay.git?rev=ff5fa7df392cecfba049ffed55cdaa4e98a8e7ef#ff5fa7df392cecfba049ffed55cdaa4e98a8e7ef"
+ dependencies = [
+  "drm",
+  "libdisplay-info",

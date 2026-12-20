@@ -1,0 +1,13 @@
+# Release notes
+
+## v1.0.0 — 2026-12-20
+
+First source release for niri 26.04 on x86-64 Arch Linux and CachyOS guests using VMware's vmwgfx driver. The Arch package version is `26.04-2`.
+
+- Adds a separate **Niri (VMware)** login session alongside stock niri.
+- Enables DRM cursor hotspot negotiation on vmwgfx and updates the active point when reusing cursor buffers.
+- Includes a package validator, cursor plane sampler, interactive click test and local update command.
+
+In one CachyOS VM the cursor plane was active in 60 of 60 samples with the patch and 0 of 60 with stock niri. The tester reported smooth motion. The interactive test covered one unrotated output at scale 1. Other output configurations still need real-session testing.
+
+See [installation and rollback](README.md) and [licensing and changes](NOTICE.md).

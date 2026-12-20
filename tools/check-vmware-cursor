@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+import os
+import time
+from vmware_drm import cursor, fd, hotspot, lib
+
+print(f'Слоёв с поддержкой HOTSPOT_X/Y — {len(cursor)}')
+points = set()
+print(os.getenv('XDG_CURRENT_DESKTOP'), '— двигайте мышью 3 секунды', flush=True)
+active = 0
+for _ in range(60):
+    used = False
+    for i in cursor:
+        p = lib.drmModeGetPlane(fd,i)
+        if not p:
+            raise SystemExit('Ошибка чтения слоя')
+        if p.contents.crtc and p.contents.fb:
+            used = True
+            points.add(hotspot(i))
+        lib.drmModeFreePlane(p)
+    active += used
+    time.sleep(.05)
+print(f'Отдельный слой курсора активен в {active} из 60 замеров')
+if points:
+    print('Активные точки (X, Y) в пикселях —', *sorted(points))
+os.close(fd)

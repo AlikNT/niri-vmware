@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Interactive fullscreen cursor check for one unrotated output at scale 1."""
+import math
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk, Gdk, GLib
+from vmware_drm import cursor, plane_state
+
+shapes = [('default', 'Стрелка'), ('text', 'Текст'), ('pointer', 'Ссылка'), ('ew-resize', 'Граница окна')]
+edges = set()
+results = {}
+loop = GLib.MainLoop()
+win = Gtk.Window(title="Проверка курсора VMware")
+area = Gtk.DrawingArea()
+win.set_child(area)
+
+def targets(w, h):
+    return [(round(w*f), round(h*.49)) for f in (.17, .39, .61, .83)]
+
+def draw(widget, cr, w, h):
+    def label(x, y, msg, size=18, color=(.85,.9,1)):
+        cr.set_source_rgb(*color)
+        cr.set_font_size(size)
+        cr.move_to(x-cr.text_extents(msg).width/2, y)
+        cr.show_text(msg)
+    cr.set_source_rgb(.055,.085,.14)
+    cr.paint()
+    cr.select_font_face("DejaVu Sans")
+    label(w/2,h*.14,"Проверка курсора VMware",30)
+    label(w/2,h*.22,"Нажмите в центр каждой мишени. Затем коснитесь мышью всех четырёх краёв экрана.")
+    for i,(x,y) in enumerate(targets(w,h)):
+        color = (.35,.92,.72) if i in results else (.42,.73,1)
+        label(x,y-86,shapes[i][1],21,color)
+        cr.set_source_rgb(*color)
+        for radius in (6,25,48):
+            cr.arc(x+.5,y+.5,radius,0,2*math.pi)
+            cr.set_line_width(1)
+            cr.stroke()
+        cr.move_to(x-58,y+.5)
+        cr.line_to(x+59,y+.5)
+        cr.move_to(x+.5,y-58)
+        cr.line_to(x+.5,y+59)
+        cr.stroke()
+        if i in results:
+            dx,dy,drm=results[i]
+            label(x,y+94,f"От центра  {dx:+.1f}  {dy:+.1f} px",16)
+            label(x,y+126,drm,16)
+    for i,(x,y,ww,hh) in enumerate([(0,0,w,5),(0,0,5,h),(0,h-5,w,5),(w-5,0,5,h)]):
+        cr.set_source_rgb(*((.35,.92,.72) if i in edges else (.23,.32,.49)))
+        cr.rectangle(x,y,ww,hh)
+        cr.fill()
+    label(w/2,h*.80,f"Мишени  {len(results)} / 4       Края  {len(edges)} / 4",21)
+    label(w/2,h*.90,"Можно повторить любой клик.   Esc — завершить проверку",16)
+
+def closest(x):
+    return min(range(4),key=lambda i: abs(targets(area.get_width(),area.get_height())[i][0]-x))
+
+def motion(controller,x,y):
+    area.set_cursor_from_name(shapes[closest(x)][0])
+    for i,d in enumerate((y,x,area.get_height()-y,area.get_width()-x)):
+        if d<=2 and i not in edges:
+            edges.add(i)
+            print("Край",["верх","лево","низ","право"][i],flush=True)
+            area.queue_draw()
+
+def clicked(controller,count,x,y):
+    i=closest(x)
+    tx,ty=targets(area.get_width(),area.get_height())[i]
+    drm="Нет активного слоя"
+    for plane in cursor:
+        v=plane_state(plane)
+        if v[b'CRTC_ID'] and v[b'FB_ID']:
+            hx,hy=v[b'HOTSPOT_X'],v[b'HOTSPOT_Y']
+            dx=v[b'CRTC_X']+hx-x
+            dy=v[b'CRTC_Y']+hy-y
+            drm=f"Δ DRM  {dx:+.1f}  {dy:+.1f} px"
+            print("HOTSPOT",hx,hy,flush=True)
+            break
+    results[i]=(x-tx,y-ty,drm)
+    print(shapes[i][1],results[i],flush=True)
+    area.queue_draw()
+
+def key(controller,keyval,*args):
+    if keyval==Gdk.KEY_Escape:
+        win.close()
+        return True
+    return False
+
+area.set_draw_func(draw)
+m=Gtk.EventControllerMotion()
+m.connect("motion",motion)
+area.add_controller(m)
+g=Gtk.GestureClick()
+g.connect("pressed",clicked)
+area.add_controller(g)
+k=Gtk.EventControllerKey()
+k.connect("key-pressed",key)
+win.add_controller(k)
+win.connect("close-request",lambda *_: loop.quit())
+win.fullscreen()
+win.present()
+loop.run()

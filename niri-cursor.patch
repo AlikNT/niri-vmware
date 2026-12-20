@@ -1,0 +1,30 @@
+--- a/src/niri.rs
++++ b/src/niri.rs
+@@ -3705,6 +3705,9 @@
+ 
+         let output_scale = Scale::from(output.current_scale().fractional_scale());
+ 
++        // Preserve the actual pointer position across independent rounding of
++        // the cursor origin and any offsets in a client surface tree.
++        let kind = Kind::CursorAt(pointer_pos.to_physical_precise_round(output_scale));
+         match render_cursor {
+             RenderCursor::Hidden => (),
+             RenderCursor::Surface { surface, hotspot } => {
+@@ -3717,7 +3720,7 @@
+                     pointer_pos,
+                     output_scale,
+                     1.,
+-                    Kind::Cursor,
++                    kind,
+                     &mut |elem| push(elem.into()),
+                 );
+             }
+@@ -3739,7 +3742,7 @@
+                     None,
+                     None,
+                     None,
+-                    Kind::Cursor,
++                    kind,
+                 ) {
+                     Ok(element) => push(element.into()),
+                     Err(err) => {

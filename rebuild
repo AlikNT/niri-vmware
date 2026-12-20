@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+if [[ -f .build/env ]]; then
+    source .build/env
+    rustc --version
+    cargo --version
+    export NIRI_LOCAL_RUST=1
+fi
+makepkg --cleanbuild --force

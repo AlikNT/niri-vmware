@@ -1,0 +1,10 @@
+/.build/
+/niri-26.04/
+/smithay/
+/*.tar.gz
+/src/
+/pkg/
+/*.pkg.tar.*
+/tools/__pycache__/
+
+/dist/
