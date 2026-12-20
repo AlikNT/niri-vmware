@@ -3,7 +3,7 @@ pkgver=26.04
 pkgrel=2
 pkgdesc="Separate niri session with vmwgfx cursor hotspot support"
 arch=(x86_64)
-url=https://github.com/niri-wm/niri
+url=https://github.com/AlikNT/niri-vmware
 license=(GPL-3.0-or-later MIT)
 # Reuse stock portals, shutdown target, IPC client and runtime dependencies.
 depends=(niri bash)

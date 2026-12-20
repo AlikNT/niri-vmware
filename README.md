@@ -8,10 +8,12 @@ The first release targets niri 26.04 on x86-64 Arch Linux and CachyOS with syste
 
 ## Build and install
 
-From an extracted source release or a checkout, review the PKGBUILD and patches. Install the prerequisites, then build as a regular user in a graphical session.
+Install the prerequisites and clone the repository. Review the PKGBUILD and patches before running `./rebuild` as a regular user in a graphical session.
 
 ```bash
-sudo pacman -S --needed base-devel clang rust niri python curl
+sudo pacman -S --needed base-devel clang rust niri python curl git
+git clone https://github.com/AlikNT/niri-vmware.git
+cd niri-vmware
 ./rebuild
 ./tools/check-package "$(makepkg --packagelist)"
 sudo pacman -U "$(makepkg --packagelist)"

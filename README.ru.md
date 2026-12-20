@@ -6,10 +6,12 @@
 
 ## Установка и проверка
 
-Запускайте из корня проекта от обычного пользователя. Для новой системы нужны штатная niri, base-devel, clang и Rust с Cargo. Для первой сборки нужен доступ к архивам и зависимостям Cargo.
+Установите зависимости и клонируйте репозиторий. Перед сборкой проверьте PKGBUILD и патчи. Запускайте `./rebuild` от обычного пользователя в графической сессии.
 
 ```bash
-sudo pacman -S --needed base-devel clang rust niri python curl
+sudo pacman -S --needed base-devel clang rust niri python curl git
+git clone https://github.com/AlikNT/niri-vmware.git
+cd niri-vmware
 ./rebuild
 ./tools/check-package "$(makepkg --packagelist)"
 sudo pacman -U "$(makepkg --packagelist)"
