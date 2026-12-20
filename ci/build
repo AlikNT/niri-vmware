@@ -29,6 +29,7 @@ if [[ $1 == schedule ]] && cmp -s previous.txt out/inputs.txt; then
 fi
 [[ $2 =~ ^[0-9]+$ ]]
 sed -i "s/^pkgrel=.*/pkgrel=$pkgrel.$2/" PKGBUILD
+sed -i '/^depends=(/s/)$/ libdisplay-info.so)/' PKGBUILD
 python -B -m unittest discover -s tests
 makepkg --nobuild
 # Include the upstream archives, exact patches, locked Rust sources and licenses.

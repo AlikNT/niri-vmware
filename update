@@ -177,10 +177,13 @@ def update(args):
     recipe = (ROOT / "PKGBUILD").read_text()
     old = field(recipe, "pkgver", "[0-9.]+")
     same = version == old
-    release = field(recipe, "pkgrel", "[0-9]+") if same else "1"
+    release = field(recipe, "pkgrel", r"[0-9]+(?:\.[0-9]+)?") if same else "1"
     target = f"{version}-{release}"
     current = sp.run(["pacman", "-Q", "niri-vmware"], capture_output=True, text=True)
     installed = current.stdout.split()[1] if current.returncode == 0 else None
+    # Repository rebuilds append a numeric revision to the recipe's pkgrel.
+    if installed and re.fullmatch(re.escape(target) + r"\.[0-9]+", installed):
+        target = installed
     print(f"niri {version} · niri-vmware {installed or 'не установлен'} · цель {target}", flush=True)
     require(int(output("vercmp", version, old)) >= 0, "Версия niri старее PKGBUILD. Откат не выполняется.")
     if installed:
@@ -194,7 +197,15 @@ def update(args):
     with tempfile.TemporaryDirectory(dir=BUILD, prefix="update-") as directory:
         work = Path(directory)
         files = prepare(work, recipe, version, release, same)
-        package = build(work, target)
+        if (work / "PKGBUILD").is_file() and target != f"{version}-{release}":
+            # Use the repository revision only for this build, not the tracked recipe.
+            recipe_path = work / "PKGBUILD"
+            original = recipe_path.read_text()
+            recipe_path.write_text(re.sub(r"^pkgrel=.*$", "pkgrel=" + target.split("-")[1], original, flags=re.M))
+            package = build(work, target)
+            recipe_path.write_text(original)
+        else:
+            package = build(work, target)
         require(installed_version() == version, "За время сборки изменилась версия niri. Повторите запуск.")
         require((ROOT / "PKGBUILD").read_text() == recipe and
                 all(digest(path) == old_hash for path, old_hash in inputs.items()),

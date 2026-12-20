@@ -17,7 +17,7 @@ class UpdateTests(unittest.TestCase):
         self.module = self.update.__globals__
         recipe = (ROOT / "PKGBUILD").read_text()
         self.version = self.module["field"](recipe, "pkgver", "[0-9.]+")
-        release = self.module["field"](recipe, "pkgrel", "[0-9]+")
+        release = self.module["field"](recipe, "pkgrel", r"[0-9]+(?:\.[0-9]+)?")
         self.target = f"{self.version}-{release}"
 
     def test_local_sources(self):
