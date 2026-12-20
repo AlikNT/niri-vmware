@@ -4,11 +4,24 @@
 
 An unofficial niri session for VMware guests where the pointer stutters under stock niri. It enables the dedicated DRM cursor plane on **vmwgfx** and keeps the stock **Niri** login option available for rollback.
 
-The first release targets niri 26.04 on x86-64 Arch Linux and CachyOS with systemd. The session was tested with SDDM. Both sessions use the same niri configuration.
+niri-vmware targets niri 26.04 on x86_64 Arch Linux and CachyOS with systemd. The session was tested with SDDM. Both sessions use the same niri configuration.
 
 ## Build and install
 
-For a signed binary package on x86_64, follow the [pacman repository setup](packaging/README.md). Local builds remain available below.
+### Signed package
+
+Follow the [pacman repository setup](packaging/README.md) to verify and import the signing key and configure pacman. The packages are built on Arch Linux. CachyOS needs compatible system libraries. The [pacman release](https://github.com/AlikNT/niri-vmware/releases/tag/pacman) includes the packages, signatures and corresponding sources.
+
+Once the repository is configured, install the package with a full system upgrade and check the installation before logging out.
+
+```bash
+sudo pacman -Syu niri-vmware
+niri-vmware-doctor
+```
+
+Choose **Niri (VMware)** at the next login. If pacman cannot satisfy a library requirement, build locally against the libraries on your system.
+
+### Local build
 
 Install the prerequisites and clone the repository. Review the PKGBUILD and patches before running `./rebuild` as a regular user in a graphical session.
 
@@ -54,15 +67,23 @@ At 1918 × 920, 60 Hz and scale 1, the tester reported that stutter disappeared.
 
 ## Updates
 
-After an OS update, run `./update` in the checkout (Python 3.11+). If the installed version matches the target, the updater checks shared libraries and runs `--version` with immediate symbol binding. A failed check triggers a rebuild even at the same version. The updater builds in a temporary directory, validates the package, asks before invoking sudo and runs `./doctor` after installation. Use `--force` to rebuild unconditionally or `--no-install` to skip the install prompt. Use `./rebuild` for the pinned PKGBUILD.
+Repository installations receive updates through `sudo pacman -Syu`. For a locally built package, run `./update` in the checkout (Python 3.11+) after a system update. If the installed version matches the target, the updater checks shared libraries and runs `--version` with immediate symbol binding. A failed check triggers a rebuild even at the same version. The updater builds in a temporary directory, validates the package, asks before invoking sudo and runs `./doctor` after installation. Use `--force` to rebuild unconditionally or `--no-install` to skip the install prompt. Use `./rebuild` for the pinned PKGBUILD.
 
 ### Before logging out
 
-Starting with 26.04-4, a pacman hook checks the installed binary for missing libraries and unresolved symbols after package upgrades and removals. It only warns. It never builds, installs, reads your config or restarts the session. If a warning appears, stay logged in, run `./update` as your normal user and verify with `./doctor` before signing out.
+Starting with 26.04-4, a pacman hook checks the installed binary for missing libraries and unresolved symbols after package upgrades and removals. It only warns. It never builds, installs, reads your config or restarts the session. If a warning appears, stay logged in and run `niri-vmware-doctor`. Install a compatible repository update when available or rebuild locally with `./update`. Check again before signing out.
 
 Run `./doctor` from the checkout or `niri-vmware-doctor` after installation. It checks package versions, linking, startup, config and session files. Service state, hook availability and vmwgfx detection are informational. A nonzero exit means a check failed. A config error needs a config fix. These checks cannot guarantee working graphics or smooth pointer motion.
 
 The updater checks existing SHA256 pins. It computes new checksums from first downloads over HTTPS and updates the local recipe after successful validation. Review the changes before sharing them. If upstream adds hotspot support or a patch no longer applies, inspect the upstream changes before proceeding. Replaced files are backed up under `.build/previous-*/`.
+
+## Repository maintenance
+
+The [Arch repository workflow](https://github.com/AlikNT/niri-vmware/actions/workflows/pacman.yml) checks tracked Arch package versions every six hours and rebuilds when they change. A new upstream niri version, build failure or signing failure requires manual review. Enable [GitHub Actions failure notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) on the account that configured the schedule.
+
+To investigate, clone the repository and open the failed run on any development machine. Review the first error, update the recipe or patches as needed and run the workflow on `main` with `publish=false` for a build without publication. You can hand an agent the failed run URL and the checkout. The signing subkey is provided by GitHub Actions for publication. Test cursor changes in a VMware guest.
+
+See the [repository maintenance notes](docs/obsidian/%D0%9E%D0%B1%D1%81%D0%BB%D1%83%D0%B6%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5%20%D1%80%D0%B5%D0%BF%D0%BE%D0%B7%D0%B8%D1%82%D0%BE%D1%80%D0%B8%D1%8F%20niri-vmware.md) in Russian for dependency upgrades, failed releases and signing key renewal.
 
 ## Rollback
 

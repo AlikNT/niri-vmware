@@ -1,6 +1,6 @@
 # Installing from the pacman repository
 
-The repository serves x86_64 packages built in Arch Linux. The first build requires the `libdisplay-info.so=4-64` provider. On CachyOS, the package also needs a compatible set of system libraries. Keep the stock Niri login option available until you have tested the VMware session.
+The repository serves x86_64 packages built in Arch Linux. The niri 26.04 builds for libdisplay-info 0.4 require the `libdisplay-info.so=4-64` provider. On CachyOS, the package also needs a compatible set of system libraries. Keep the stock Niri login option available until you have tested the VMware session.
 
 1. Download the [public signing key](https://raw.githubusercontent.com/AlikNT/niri-vmware/v1.1.0/packaging/niri-vmware.asc). Verify the complete primary fingerprint before trusting it.
 
@@ -24,7 +24,7 @@ The repository serves x86_64 packages built in Arch Linux. The first build requi
    niri-vmware-doctor
    ```
 
-   If the transaction cannot resolve the required library ABI, use the [local build instructions](../README.md#build-and-install) for your current distribution. Check diagnostics before logging out.
+   If the transaction cannot resolve the required library ABI, use the [local build instructions](../README.md#local-build) for your current distribution. Check diagnostics before logging out.
 
 Both the repository database and package must pass signature verification. The [pacman release](https://github.com/AlikNT/niri-vmware/releases/tag/pacman) retains each binary package and its corresponding source archive with vendored Rust dependencies. The release also includes signatures for both files.
 
